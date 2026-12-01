@@ -1,0 +1,40 @@
+# key hints on the bottom line.
+hints = true
+# card-game effects when you star, read or raise a tier. false: none.
+effects = true
+# colors. terminal: your terminal's own, like lf. table: dark felt, like a
+# card table.
+theme = terminal
+# how lists sort: opened (last opened first), added, year, title, rating or
+# tier. z changes it until raf quits.
+sort = opened
+# where the pdf/, raf/ and md/ folders live.
+library = ~/.local/share/raf
+# how papers open. auto: sioyek if it runs, else zathura, else xdg-open.
+# anything else is a command; the pdf path goes last. e.g. zathura --fork
+opener = auto
+# adding a paper moves or copies its pdf into the library.
+# auto: moves pdfs from an inbox folder, copies the rest. move, copy, or
+# ask: a copies, m moves.
+add_mode = auto
+# how p pastes and y copies. auto: wl-paste and wl-copy on wayland, else
+# xclip or xsel. wayland or x11 to choose.
+clipboard = auto
+# days in a row with a paper opened before the streak on Stats catches fire.
+streak_fire = 7
+
+# folders where new papers land, top level only. the start page counts the
+# pdfs here that are not in the library yet.
+# $XDG_DOWNLOAD_DIR is your download folder.
+[inbox]
+$XDG_DOWNLOAD_DIR
+/tmp
+
+# folders Find looks through for pdfs that are not in the library, with
+# their subfolders. hidden folders are left out.
+[find]
+~
+/tmp
+
+# files and folders the inbox and Find leave out. i adds the selected one.
+[ignore]

@@ -1,0 +1,366 @@
+.TH RAF 1 2026-11-30 raf "User Commands"
+.SH NAME
+raf \- a shelf for papers
+.SH SYNOPSIS
+.B raf
+.RI [ FILE.pdf | DOI | LINK ]...
+.br
+.B raf
+.I FOLDER
+.SH DESCRIPTION
+.B raf
+keeps your papers: browse, find, tag, rate and read your PDFs.
+It is a TUI.
+PDFs, DOIs and links given open the add screen; a folder opens the picker
+on its PDFs.
+Every screen is a list on the left and a preview of the selected
+item on the right.
+.B l
+goes into the item,
+.B h
+or
+.B esc
+goes back,
+.B q
+quits.
+Key hints on the bottom line are on unless
+.B hints = false
+is set.
+.PP
+Screens:
+.TP
+.B Start page
+Reading, Unread, All, Starred, Tags, Inbox, Find, Stats, Import Zotero,
+Edit config, Quit.
+The right side previews each one.
+.TP
+.B Paper list
+Papers on the left: status, star, year, first author, title.
+The selected paper's card on the right, with its first page on top when
+the terminal shows sixel images (foot, xterm -ti vt340, wezterm).
+Last opened papers come first, then the last added.
+.TP
+.B Tags
+The tag tree with counts.
+.B l
+lists a tag's papers, its subtags' too.
+.TP
+.B Inbox
+new PDFs in the inbox folders (see
+.BR [inbox] ),
+not in the library yet:
+.B space
+marks,
+.B a
+adds,
+.B l
+looks,
+.B i
+ignores.
+.TP
+.B Find
+PDFs on disk that are not in the library (see
+.BR [find] ),
+as a folder tree: each folder with how many look like papers (gold) and
+how many PDFs it holds.
+A paper is 4-60 pages with a DOI, arXiv id or abstract on its first pages.
+.B l
+goes in,
+.B space
+marks,
+.B a
+adds the marked PDFs or a folder's papers,
+.B i
+ignores.
+The first look takes a while; after that only new PDFs are looked into.
+.TP
+.B Add
+one new PDF at a time: the file, the name it gets, where its data came
+from, and the card it will be.
+A DOI found on its first pages is asked of Crossref (only the DOI is
+sent).
+.B a
+adds,
+.B t
+tags,
+.B e
+edits its data in $EDITOR,
+.B f
+asks Crossref again,
+.B l
+looks at the PDF,
+.B esc
+skips,
+.B h
+stops.
+A PDF already in raf (same file, DOI or title) is not added again;
+.B d
+trashes it.
+A paper with no PDF gets this one.
+.TP
+.B Stats
+your streak (days in a row with a paper opened; it burns past
+.BR streak_fire ),
+papers read this week, month and year, a heatmap of the days you read,
+and papers by status, tier and tag.
+.TP
+.B Import Zotero
+there when Zotero is found.
+The preview says what comes in;
+.B a
+imports.
+See
+.BR ZOTERO .
+.SH LIBRARY
+The library is three flat folders under
+.I ~/.local/share/raf/
+(see
+.BR library ):
+.TP
+.I pdf/x.pdf
+the paper.
+.TP
+.I raf/x.raf
+its data: key = value lines, one per field.
+.TP
+.I md/x.md
+its notes, made on the first
+.BR n .
+.PP
+There is no index: a PDF put in
+.I pdf/
+is a paper from the next start or
+.BR ctrl-r ,
+with its title and DOI read from the PDF (or guessed from its name);
+.B f
+fills in the rest.
+A PDF renamed by hand finds its data again by hash.
+.SH VIEWERS
+At start and on
+.BR ctrl-r ,
+raf reads where you are in your papers from zathura and sioyek
+(never changing them):
+a progress bar on the card and on reading rows, sioyek highlights on the
+card, and the days you read in the log.
+A paper read in a viewer since raf last looked becomes reading; one read
+to the end asks
+.IR "mark it read? [y/n]" .
+.SH ZOTERO
+.B Import Zotero
+copies your Zotero library in.
+Zotero itself is not changed and may stay open.
+PDFs are copied and renamed;
+collections become nested tags
+.RI ( numerical/rans );
+notes and PDF highlights go to
+.IR md/ .
+Papers with no PDF come in too, listed with
+.BR ! .
+Papers already in raf are skipped, so importing again brings only what is
+new.
+Needs
+.BR sqlite3 .
+.SH A PAPER
+.TP
+.B status
+unread, reading or read.
+.TP
+.B tier
+how much it matters to your work, like WoW item quality:
+poor, common, uncommon, rare, epic, legendary, heirloom (handed down by
+your lab).
+The title is drawn in its color.
+.TP
+.B rating
+0-5 stars: how good the paper is.
+.TP
+.B star
+on or off.
+.TP
+.B tags
+nested with /:
+.I flow
+also lists
+.IR flow/vegetation .
+.SH KEYS
+.TP
+.B j k g G ctrl-d ctrl-u
+move.
+.TP
+.B l enter
+open the paper in the viewer. An unread paper becomes reading, and the day
+goes in its log.
+.TP
+.B space
+mark a paper. Keys below act on all marked papers.
+.TP
+.B r
+status: unread, reading, read, round and round.
+.TP
+.B s
+star or unstar.
+.TP
+.B + -
+tier up or down.
+.TP
+.B 1-5 0
+rating. The same number again, or 0, clears it.
+.TP
+.B t
+tags. On one paper: its tag list. On marked papers: tags to add,
+.I -tag
+takes one off.
+.B tab
+completes from the tags you have.
+.TP
+.B n
+notes in $EDITOR.
+.TP
+.B e
+the .raf file in $EDITOR.
+.TP
+.B /
+filter as you type: every word must be in the title, authors, year,
+venue, tags, file name or notes. Words with a sign:
+.RS
+.TP
+.B #flow
+a tag, its subtags, or any part of a tag
+.RB ( #veg
+finds flow/vegetation).
+.TP
+.B @nepf
+an author.
+.TP
+.B y:2012 y:201 y:2010-2015
+a year, a decade, a span.
+.TP
+.B is:reading
+a status, star, a tier
+.RB ( is:epic ),
+or missing (no PDF).
+.TP
+.B r:4
+rated 4 or more.
+.RE
+.TP
+.B ?
+search inside the PDFs: every word must be there. Papers where the
+words come up most are first; the card shows where they are.
+The first
+.B ?
+reads every PDF with pdftotext, in the background.
+.B esc
+clears / and ?.
+.TP
+.B f
+fetch: ask Crossref by the paper's DOI (or the one on its PDF) and fill in
+its title, authors, year, venue and abstract.
+.TP
+.B z
+sort: o last opened, a added, y year, t title, r rating, i tier.
+.TP
+.B R
+rename: the name the paper's data makes, after its title or authors were
+fixed. The PDF, .raf and notes move along.
+.TP
+.B d
+to the trash, after a y. The PDF, .raf and notes go to the trash
+(~/.local/share/Trash), like a file manager does.
+.TP
+.B y
+copy the PDF path.
+.TP
+.B p
+add what the clipboard holds: PDF paths, a folder, a DOI (a paper with
+no PDF yet), an arXiv id or link, or a link to a PDF (downloaded).
+.TP
+.B ctrl-r
+read the library and the inbox again.
+.SH FILES
+.TP
+.I ~/.cache/raf/text/
+the text of each PDF, for
+.BR ? .
+Safe to delete.
+.TP
+.I ~/.cache/raf/viewers
+when raf last read the viewers.
+.TP
+.I ~/.cache/raf/find
+what Find learned of each PDF.
+.TP
+.I ~/.cache/raf/thumbs/
+first pages, as sixel images.
+.TP
+.I ~/.config/raf/config
+the config, read again when it changes. A bad line stops raf at start:
+.IR "bad config line 3: opener" .
+.PP
+Settings:
+.TP
+.B hints = true
+key hints on the bottom line.
+.TP
+.B theme = terminal
+colors: your terminal's own, or
+.B table
+for dark felt, like a card table.
+.TP
+.B sort = opened
+how lists sort: opened, added, year, title, rating or tier.
+.B z
+changes it until raf quits.
+.TP
+.B clipboard = auto
+how
+.B p
+pastes and
+.B y
+copies: wl-paste and wl-copy on wayland, else xclip or xsel.
+.B wayland
+or
+.B x11
+to choose.
+.TP
+.B effects = true
+card-game effects when you act: a starred title foils, a raised tier
+bursts, reading a paper pops. Nothing moves at rest.
+.TP
+.B streak_fire = 7
+days in a row before the streak catches fire.
+.TP
+.B library = ~/.local/share/raf
+where pdf/, raf/ and md/ live.
+.TP
+.B opener = auto
+how papers open: sioyek if it runs, else zathura, else xdg-open.
+Anything else is a command; the PDF path goes last.
+.TP
+.B add_mode = auto
+adding moves the PDF from an inbox folder, copies it from anywhere else.
+Also move, copy, or ask: then
+.B a
+copies and
+.B m
+moves.
+.TP
+.B [inbox]
+folders where new papers land, one per line, top level only:
+.B $XDG_DOWNLOAD_DIR
+(your download folder) and
+.IR /tmp .
+.TP
+.B [find]
+folders Find looks through, with their subfolders:
+.I ~
+and
+.IR /tmp .
+.TP
+.B [ignore]
+files and folders the inbox and Find leave out.
+.B i
+adds one.
+.SH SEE ALSO
+.BR sioyek (1),
+.BR zathura (1)
