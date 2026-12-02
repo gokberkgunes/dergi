@@ -14,25 +14,37 @@ import (
 	"strings"
 )
 
+// RatingSystem selects how papers are rated and displayed.
+type RatingSystem string
+
+const (
+	Tier  RatingSystem = "tier"
+	Stars RatingSystem = "stars"
+	Grade RatingSystem = "grade"
+)
+
+func (r RatingSystem) Numeric() bool { return r == Stars || r == Grade }
+
 // Config holds all settings.
 type Config struct {
-	Hints      bool     // key hints on the bottom line
-	Effects    bool     // card-game effects; false keeps everything still
-	Theme      string   // terminal or table
-	Sort       string   // how lists sort: opened, added, year, title, rating, tier
-	Clipboard  string   // auto, wayland or x11
-	Library    string   // where pdf/, raf/ and md/ live; may start with ~/
-	Opener     string   // auto, or a command that gets the pdf path last
-	AddMode    string   // auto, move, copy or ask
-	StreakFire int      // days in a row before the streak burns
-	Inbox      []string // folders where new papers land
-	Find       []string // folders Find looks through
-	Ignore     []string // files and folders the inbox and Find leave out
+	Hints        bool // key hints on the bottom line
+	Effects      bool // card-game effects; false keeps everything still
+	RatingSystem RatingSystem
+	Theme        string   // terminal or table
+	Sort         string   // how lists sort: opened, added, year, title, rating, tier
+	Clipboard    string   // auto, wayland or x11
+	Library      string   // where pdf/, raf/ and md/ live; may start with ~/
+	Opener       string   // auto, or a command that gets the pdf path last
+	AddMode      string   // auto, move, copy or ask
+	StreakFire   int      // days in a row before the streak burns
+	Inbox        []string // folders where new papers land
+	Find         []string // folders Find looks through
+	Ignore       []string // files and folders the inbox and Find leave out
 }
 
 // Default settings.
 func Default() Config {
-	return Config{Hints: true, Effects: true, Theme: "terminal", Sort: "opened", Clipboard: "auto", Library: "~/.local/share/raf", Opener: "auto",
+	return Config{RatingSystem: Tier, Hints: true, Effects: true, Theme: "terminal", Sort: "opened", Clipboard: "auto", Library: "~/.local/share/raf", Opener: "auto",
 		AddMode: "auto", StreakFire: 7, Inbox: []string{"$XDG_DOWNLOAD_DIR", "/tmp"}, Find: []string{"~", "/tmp"}}
 }
 
@@ -93,6 +105,12 @@ func Load(path string) (Config, error) {
 				return c, bad(k)
 			}
 			*map[string]*bool{"hints": &c.Hints, "effects": &c.Effects}[k] = v == "true"
+		case "rating_system":
+			mode := RatingSystem(v)
+			if mode != Tier && !mode.Numeric() {
+				return c, bad(k)
+			}
+			c.RatingSystem = mode
 		case "sort":
 			if !slices.Contains([]string{"opened", "added", "year", "title", "rating", "tier"}, v) {
 				return c, bad(k)

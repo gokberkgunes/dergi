@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"raf/internal/config"
 	"raf/internal/lib"
 	"raf/internal/term"
 )
@@ -18,6 +19,7 @@ type stats struct {
 	readWeek, readMonth, readYear int            // papers finished since Monday, the 1st, New Year
 	opens                         map[string]int // papers opened each day
 	status                        [3]int
+	ratings                       [6]int
 	tiers                         map[lib.Tier]int
 	tags                          []tagCount // top tags, most papers first
 }
@@ -38,6 +40,7 @@ func makeStats(ps []*lib.Paper, now time.Time) stats {
 		}
 		s.status[p.Status]++
 		s.tiers[p.Tier]++
+		s.ratings[p.Rating]++
 		if p.Status == lib.Read && p.Finished != "" {
 			s.readWeek += b2i(p.Finished >= monday)
 			s.readMonth += b2i(p.Finished >= first)
@@ -132,22 +135,34 @@ func (a *App) statsLines(w int, opened float64, full bool) []term.Line {
 
 	out = append(out, nil)
 	most := 1
-	for _, c := range s.tiers {
-		most = max(most, c)
-	}
-	for _, t := range slices.Backward(lib.Tiers) {
-		c := s.tiers[t]
+	addBar := func(group, name string, c int, st term.Style) {
 		if c == 0 {
-			continue
+			return
 		}
-		st := term.Style{FG: tierColors[t]}
+		label := "         "
+		if out[len(out)-1] == nil {
+			label = " " + pad(group, 8)
+		}
 		bar := max(1, c*min(max(w-30, 10), 30)/most)
-		label := " tiers   "
-		if len(out) > 0 && out[len(out)-1] != nil {
-			label = "         "
-		}
-		out = append(out, term.Line{{Text: label, St: sDim}, {Text: pad(t.String(), 10), St: st},
+		out = append(out, term.Line{{Text: label, St: sDim}, {Text: pad(name, 10), St: st},
 			{Text: strings.Repeat("▰", a.roll(bar, opened)), St: st}, {Text: " " + n(c), St: sDim}})
+	}
+	if a.cfg.RatingSystem.Numeric() {
+		most = max(1, slices.Max(s.ratings[:]))
+		for score := 5; score >= 0; score-- {
+			if a.cfg.RatingSystem == config.Grade {
+				addBar("grades", grade(score), s.ratings[score], sBold)
+			} else {
+				addBar("stars", stars(score), s.ratings[score], gold)
+			}
+		}
+	} else {
+		for _, c := range s.tiers {
+			most = max(most, c)
+		}
+		for _, t := range slices.Backward(lib.Tiers) {
+			addBar("tiers", t.String(), s.tiers[t], term.Style{FG: tierColors[t]})
+		}
 	}
 	if len(s.tags) > 0 {
 		var names, keys []string

@@ -102,7 +102,7 @@ A paper with no PDF gets this one.
 your streak (days in a row with a paper opened; it burns past
 .BR streak_fire ),
 papers read this week, month and year, a heatmap of the days you read,
-and papers by status, tier and tag.
+and papers by status, selected rating system and tag.
 .TP
 .B Import Zotero
 there when Zotero is found.
@@ -172,10 +172,10 @@ your lab).
 The title is drawn in its color.
 .TP
 .B rating
-0-5 stars: how good the paper is.
+A score of 1 to 5 in stars or grade mode. Zero means unrated.
 .TP
 .B star
-on or off.
+a favorite bookmark, available in every rating system.
 .TP
 .B tags
 nested with /:
@@ -201,10 +201,10 @@ status: unread, reading, read, round and round.
 star or unstar.
 .TP
 .B + -
-tier up or down.
+tier up or down in tier mode.
 .TP
 .B 1-5 0
-rating. The same number again, or 0, clears it.
+set the score in stars or grade mode. The same number again, or 0, clears it.
 .TP
 .B t
 tags. On one paper: its tag list. On marked papers: tags to add,
@@ -236,12 +236,12 @@ an author.
 a year, a decade, a span.
 .TP
 .B is:reading
-a status, star, a tier
+a status, star, a tier in tier mode
 .RB ( is:epic ),
 or missing (no PDF).
 .TP
 .B r:4
-rated 4 or more.
+rated 4 or more in stars or grade mode.
 .RE
 .TP
 .B ?
@@ -258,7 +258,7 @@ fetch: ask Crossref by the paper's DOI (or the one on its PDF) and fill in
 its title, authors, year, venue and abstract.
 .TP
 .B z
-sort: o last opened, a added, y year, t title, r rating, i tier.
+sort: o last opened, a added, y year, t title, i tier (tier mode) or r score (stars and grade modes).
 .TP
 .B R
 rename: the name the paper's data makes, after its title or authors were
@@ -307,8 +307,13 @@ colors: your terminal's own, or
 .B table
 for dark felt, like a card table.
 .TP
+.B rating_system = tier
+Choose tier (WoW quality), stars (1 to 5 stars), or grade (1 to 5, with 5 highest).
+Stars and grade display the same stored score. Switching systems preserves the
+tier and score of each paper. The favorite bookmark is independent.
+.TP
 .B sort = opened
-how lists sort: opened, added, year, title, rating or tier.
+how lists sort: opened, added, year, title, rating or tier. Both rating and tier sort by the active system.
 .B z
 changes it until raf quits.
 .TP

@@ -9,6 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"raf/internal/config"
 	"raf/internal/lib"
 	"raf/internal/term"
 )
@@ -48,7 +49,7 @@ func (a *App) card(p *lib.Paper, w, rows int, words []string) []term.Line {
 	}
 	iw := w - 4 // inside "│ " and " │"
 	edge := term.Style{FG: tierColors[p.Tier]}
-	if p.Tier == lib.Common {
+	if a.cfg.RatingSystem.Numeric() || p.Tier == lib.Common {
 		edge = sDim
 	}
 
@@ -58,15 +59,21 @@ func (a *App) card(p *lib.Paper, w, rows int, words []string) []term.Line {
 		body = append(body, a.title(p, ln, sBold, off))
 		off += utf8.RuneCountInString(ln)
 	}
-	tier := term.Style{FG: tierColors[p.Tier], Bold: p.Tier >= lib.Rare}
-	if p.Tier == lib.Common {
-		tier = sDim
+	var left, right term.Line
+	switch a.cfg.RatingSystem {
+	case config.Stars:
+		left = starLine(p.Rating)
+	case config.Grade:
+		left = term.Text(grade(p.Rating), sBold)
+	default:
+		st := edge
+		st.Bold = p.Tier >= lib.Rare
+		right = term.Text(p.Tier.String(), st)
 	}
-	right := term.Line{{Text: p.Tier.String(), St: tier}}
 	if p.Star {
 		right = append(term.Line{{Text: "★ ", St: term.Style{FG: cGold, Bold: true}}}, right...)
 	}
-	body = append(body, spread(starLine(p.Rating), right, iw), nil)
+	body = append(body, spread(left, right, iw), nil)
 	for _, ln := range wrap(p.Authors, iw) {
 		body = append(body, term.Text(ln, term.Plain))
 	}

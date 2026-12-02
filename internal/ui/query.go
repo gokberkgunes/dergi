@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"raf/internal/config"
 	"raf/internal/lib"
 )
 
@@ -60,7 +61,7 @@ var isNames = func() []string {
 
 // matches reports whether the paper holds every word. notes gives its
 // notes, read only when a plain word is not found elsewhere.
-func matches(p *lib.Paper, ws []qword, notes func() string) bool {
+func matches(p *lib.Paper, ws []qword, mode config.RatingSystem, notes func() string) bool {
 	var hay string
 	for _, w := range ws {
 		if w.s == "" && w.kind != 0 {
@@ -83,10 +84,13 @@ func matches(p *lib.Paper, ws []qword, notes func() string) bool {
 				return false
 			}
 		case 'i':
-			if !isA(p, w.s) {
+			if !isA(p, w.s, mode) {
 				return false
 			}
 		case 'r':
+			if !mode.Numeric() {
+				return false
+			}
 			if n, err := strconv.Atoi(w.s); err == nil && p.Rating < n {
 				return false
 			}
@@ -116,8 +120,11 @@ func yearIn(year, s string) bool {
 
 // isA reports whether the paper is what is:s says. A whole name is
 // exact (is:read is not reading); a part matches every name it starts.
-func isA(p *lib.Paper, s string) bool {
-	names := []string{p.Status.String(), p.Tier.String()}
+func isA(p *lib.Paper, s string, mode config.RatingSystem) bool {
+	names := []string{p.Status.String()}
+	if !mode.Numeric() {
+		names = append(names, p.Tier.String())
+	}
 	if p.Star {
 		names = append(names, "star")
 	}

@@ -86,7 +86,11 @@ func TestMatches(t *testing.T) {
 		"is:reading": true, "is:read": false, "is:rea": true, "is:epic": true, "is:star": true, "is:missing": false, "is:": true,
 		"r:4": true, "r:5": false, "r:": true,
 	} {
-		if got := matches(p, parseQuery(q), notes); got != want {
+		mode := config.Tier
+		if strings.HasPrefix(q, "r:") {
+			mode = config.Stars
+		}
+		if got := matches(p, parseQuery(q), mode, notes); got != want {
 			t.Errorf("%q: got %v", q, got)
 		}
 	}
@@ -243,5 +247,35 @@ func TestSixelBits(t *testing.T) {
 	}
 	if pixelWidth("\x1bP0;1;0q\"1;1;178;252#0;2;0;0;0") != 178 {
 		t.Error("pixelWidth")
+	}
+}
+
+func TestSwitchRatingSystem(t *testing.T) {
+	a := &App{cfg: config.Default(), t: &term.Term{H: 24}, lib: &lib.Library{Root: t.TempDir()}}
+	if err := a.lib.Init(); err != nil {
+		t.Fatal(err)
+	}
+	p := &lib.Paper{Name: "paper", Tier: lib.Common, Rating: 2, Star: true}
+	v := &listView{items: []*lib.Paper{p}}
+	v.Key(a, "5")
+	v.Key(a, "+")
+	if p.Tier != lib.Uncommon || p.Rating != 2 || matches(p, parseQuery("r:2"), a.cfg.RatingSystem, nil) {
+		t.Fatal("tier mode must only use the tier")
+	}
+	a.cfg.RatingSystem = config.Stars
+	v.Key(a, "+")
+	v.Key(a, "4")
+	if p.Tier != lib.Uncommon || p.Rating != 4 || matches(p, parseQuery("is:uncommon"), a.cfg.RatingSystem, nil) {
+		t.Fatal("stars mode must only use the score")
+	}
+	a.cfg.RatingSystem = config.Grade
+	v.Key(a, "4")
+	if p.Rating != 0 {
+		t.Fatal("repeating the existing score should clear it")
+	}
+	v.Key(a, "5")
+	papers, errs := a.lib.Scan()
+	if len(errs) > 0 || len(papers) != 1 || papers[0].Rating != 5 || papers[0].Tier != lib.Uncommon || !papers[0].Star {
+		t.Fatalf("stored paper after switching modes: %v, %v", papers, errs)
 	}
 }

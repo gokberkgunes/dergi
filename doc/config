@@ -5,6 +5,8 @@ effects = true
 # colors. terminal: your terminal's own, like lf. table: dark felt, like a
 # card table.
 theme = terminal
+# Rating system: tier (WoW quality), stars (1–5 stars), or grade (1–5).
+rating_system = tier
 # how lists sort: opened (last opened first), added, year, title, rating or
 # tier. z changes it until raf quits.
 sort = opened

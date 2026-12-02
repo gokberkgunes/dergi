@@ -318,6 +318,9 @@ func (a *App) conf() config.Config {
 		a.fail(err)
 		return a.cfg
 	}
+	if c.RatingSystem != a.cfg.RatingSystem || c.Sort != a.cfg.Sort {
+		a.gen++
+	}
 	a.cfg, a.cfgSeen = c, fi.ModTime()
 	setTheme(c.Theme)
 	return c

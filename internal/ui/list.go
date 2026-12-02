@@ -7,6 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"raf/internal/config"
 	"raf/internal/lib"
 	"raf/internal/term"
 )
@@ -87,10 +88,17 @@ var sortKeys = map[string]byte{"opened": 'o', "added": 'a', "year": 'y', "title"
 
 // order is how lists sort now: z's pick, else the config's.
 func (a *App) order() byte {
-	if a.sortBy != 0 {
-		return a.sortBy
+	key := a.sortBy
+	if key == 0 {
+		key = sortKeys[a.cfg.Sort]
 	}
-	return sortKeys[a.cfg.Sort]
+	if key == 'r' || key == 'i' {
+		if a.cfg.RatingSystem.Numeric() {
+			return 'r'
+		}
+		return 'i'
+	}
+	return key
 }
 
 // pick is the papers that pred keeps, that match the / query, and whose
@@ -103,7 +111,7 @@ func (a *App) pick(pred func(p *lib.Paper) bool, query, text string) []*lib.Pape
 	hits := map[*lib.Paper]int{}
 	var out []*lib.Paper
 	for _, p := range a.papers {
-		if !pred(p) || !matches(p, ws, func() string { return strings.Join(a.notesOf(p), "\n") }) {
+		if !pred(p) || !matches(p, ws, a.cfg.RatingSystem, func() string { return strings.Join(a.notesOf(p), "\n") }) {
 			continue
 		}
 		if len(tw) > 0 {
@@ -159,7 +167,7 @@ func (a *App) paperLine(p *lib.Paper, w int, marked bool) (l term.Line) {
 		mark.St.BG = cMark
 	}
 	defer a.flashRow(p, &l)
-	l = term.Line{mark, statusMark(p), starMark(p), {Text: " "}}
+	l = term.Line{mark, a.statusMark(p), starMark(p), {Text: " "}}
 	if w >= 40 {
 		l = append(l, term.Seg{Text: pad(p.Year, 4) + " ", St: sDim})
 		au := 12
@@ -193,12 +201,12 @@ func (a *App) flashRow(p *lib.Paper, l *term.Line) {
 }
 
 // statusMark: ○ unread, ◆ reading (in its tier color), ✓ read, ! no pdf.
-func statusMark(p *lib.Paper) term.Seg {
+func (a *App) statusMark(p *lib.Paper) term.Seg {
 	switch {
 	case p.PDF == "":
 		return term.Seg{Text: "!", St: sRed}
 	case p.Status == lib.Reading:
-		return term.Seg{Text: "◆", St: term.Style{FG: tierColors[p.Tier], Bold: true}}
+		return term.Seg{Text: "◆", St: term.Style{FG: a.paperColor(p), Bold: true}}
 	case p.Status == lib.Read:
 		return term.Seg{Text: "✓", St: term.Style{FG: cTeal}}
 	}
@@ -250,12 +258,22 @@ func (v *listView) Draw(a *App, w, h int) []term.Line {
 
 func (v *listView) Hints(a *App) []string {
 	if v.typing == '/' {
-		return []string{"enter: done", "esc: clear", "#tag @author y:2012 is:read r:4"}
+		example := "#tag @author y:2012 is:read"
+		if a.cfg.RatingSystem.Numeric() {
+			example += " r:4"
+		} else {
+			example += " is:epic"
+		}
+		return []string{"enter: done", "esc: clear", example}
 	}
 	if v.typing == '?' {
 		return []string{"enter: done", "esc: clear", "words inside the PDFs"}
 	}
-	return []string{"l: open", "r: status", "s: star", "+/-: tier", "1-5: rating", "t: tags", "n: notes", "e: edit",
+	rating := "+/-: tier"
+	if a.cfg.RatingSystem.Numeric() {
+		rating = "1-5: " + string(a.cfg.RatingSystem)
+	}
+	return []string{"l: open", "r: status", "s: star", rating, "t: tags", "n: notes", "e: edit",
 		"/: filter", "?: full text", "z: sort", "f: fetch", "R: rename", "d: trash", "y: copy path", "p: paste"}
 }
 
@@ -327,8 +345,12 @@ func (v *listView) Key(a *App, k string) {
 		a.paste()
 		return
 	case "z":
-		a.prompt("sort by: o opened  a added  y year  t title  r rating  i tier", func(k string) {
-			names := map[string]string{"o": "last opened", "a": "added", "y": "year", "t": "title", "r": "rating", "i": "tier"}
+		key, label := "i", "tier"
+		if a.cfg.RatingSystem.Numeric() {
+			key, label = "r", string(a.cfg.RatingSystem)
+		}
+		a.prompt("sort by: o opened  a added  y year  t title  "+key+" "+label, func(k string) {
+			names := map[string]string{"o": "last opened", "a": "added", "y": "year", "t": "title", key: label}
 			if names[k] == "" {
 				return
 			}
@@ -381,6 +403,9 @@ func (v *listView) Key(a *App, k string) {
 			}
 		}
 	case "+", "=", "-":
+		if a.cfg.RatingSystem.Numeric() {
+			return
+		}
 		for _, q := range ps {
 			if k == "-" {
 				q.Tier = max(q.Tier-1, lib.Poor)
@@ -395,6 +420,9 @@ func (v *listView) Key(a *App, k string) {
 			}
 		}
 	case "0", "1", "2", "3", "4", "5":
+		if !a.cfg.RatingSystem.Numeric() {
+			return
+		}
 		n := int(k[0] - '0')
 		if len(ps) == 1 && p.Rating == n {
 			n = 0 // the same number again clears it
@@ -403,7 +431,11 @@ func (v *listView) Key(a *App, k string) {
 			q.Rating = n
 		}
 		if a.save(ps, "rating") {
-			a.say("%s%s", count(ps), stars(n))
+			label := stars(n)
+			if a.cfg.RatingSystem == config.Grade {
+				label = grade(n)
+			}
+			a.say("%s%s", count(ps), label)
 		}
 	case "t":
 		v.tags(a, ps)
@@ -480,6 +512,13 @@ func count(ps []*lib.Paper) string {
 		return ""
 	}
 	return fmt.Sprintf("%d papers: ", len(ps))
+}
+
+func grade(n int) string {
+	if n == 0 {
+		return "ungraded"
+	}
+	return fmt.Sprintf("%d/5", n)
 }
 
 func stars(n int) string {

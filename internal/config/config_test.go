@@ -39,7 +39,7 @@ func TestLoad(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Config{Hints: false, Effects: false, Theme: "terminal", Sort: "opened", Clipboard: "auto", Library: "~/my papers", Opener: "zathura --fork", AddMode: "copy", StreakFire: 7,
+	want := Config{RatingSystem: Tier, Hints: false, Effects: false, Theme: "terminal", Sort: "opened", Clipboard: "auto", Library: "~/my papers", Opener: "zathura --fork", AddMode: "copy", StreakFire: 7,
 		Inbox: []string{"~/dl"}, Find: []string{"~", "/tmp"}, Ignore: []string{"/tmp/a b.pdf"}}
 	if !reflect.DeepEqual(c, want) {
 		t.Errorf("got %+v, want %+v", c, want)
@@ -48,18 +48,19 @@ func TestLoad(t *testing.T) {
 
 func TestBad(t *testing.T) {
 	for in, want := range map[string]string{
-		"hints = yes":     "bad config line 1: hints",
-		"\nnope = 1":      "bad config line 2: nope",
-		"just words":      "bad config line 1: just words",
-		"library =":       "bad config line 1: library",
-		"opener = \"open": "bad config line 1: opener",
-		"[found]":         "bad config line 1: [found]",
-		"add_mode = mv":   "bad config line 1: add_mode",
-		"streak_fire = 0": "bad config line 1: streak_fire",
-		"theme = dark":    "bad config line 1: theme",
-		"sort = size":     "bad config line 1: sort",
-		"clipboard = mac": "bad config line 1: clipboard",
-		"[inbox]\n\"/x":   "bad config line 2: \"/x",
+		"hints = yes":          "bad config line 1: hints",
+		"\nnope = 1":           "bad config line 2: nope",
+		"just words":           "bad config line 1: just words",
+		"library =":            "bad config line 1: library",
+		"opener = \"open":      "bad config line 1: opener",
+		"[found]":              "bad config line 1: [found]",
+		"add_mode = mv":        "bad config line 1: add_mode",
+		"streak_fire = 0":      "bad config line 1: streak_fire",
+		"theme = dark":         "bad config line 1: theme",
+		"rating_system = both": "bad config line 1: rating_system",
+		"sort = size":          "bad config line 1: sort",
+		"clipboard = mac":      "bad config line 1: clipboard",
+		"[inbox]\n\"/x":        "bad config line 2: \"/x",
 	} {
 		_, err := Load(write(t, in))
 		if err == nil || !strings.Contains(err.Error(), want) {

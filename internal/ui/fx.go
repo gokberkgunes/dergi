@@ -142,18 +142,26 @@ func (a *App) since(m map[string]float64, name string, dur float64) (float64, bo
 	return 0, false
 }
 
+func (a *App) paperColor(p *lib.Paper) term.Color {
+	if a.cfg.RatingSystem.Numeric() {
+		return tierColors[lib.Common]
+	}
+	return tierColors[p.Tier]
+}
+
 // title draws text from a paper's title, like an item name in WoW: in
 // its tier color, with a foil sweep when just starred and a burst when
 // its tier just went up. Nothing moves unless a key started it. off is
 // where text starts in the whole title, so effects flow on over wrapped
 // lines.
 func (a *App) title(p *lib.Paper, text string, st term.Style, off int) term.Line {
-	base := tierColors[p.Tier]
+	base := a.paperColor(p)
 	st.FG = base
 	if !a.fx {
 		return term.Line{{Text: text, St: st}}
 	}
 	burstAt, bursting := a.since(a.juice.burst, p.Name, burstFor)
+	bursting = bursting && !a.cfg.RatingSystem.Numeric()
 	sweep, sweeping := a.foil(p, utf8.RuneCountInString(p.Title))
 	if !bursting && !sweeping {
 		return term.Line{{Text: text, St: st}}
