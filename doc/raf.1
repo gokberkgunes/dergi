@@ -167,9 +167,12 @@ unread, reading or read.
 .TP
 .B tier
 how much it matters to your work, like WoW item quality:
-poor, common, uncommon, rare, epic, legendary, heirloom (handed down by
-your lab).
+poor, common, uncommon, rare, epic, legendary.
 The title is drawn in its color.
+.TP
+.B lineage
+Marks a paper by you or someone in your academic family. Old heirloom papers
+open as Common with Lineage marked.
 .TP
 .B rating
 A score of 1 to 5 in stars or grade mode. Zero means unrated.
@@ -201,7 +204,11 @@ status: unread, reading, read, round and round.
 star or unstar.
 .TP
 .B + -
-tier up or down in tier mode.
+tier up or down in tier mode. Lowering Poor marks Lineage. Lowering it again
+keeps the mark. Raising a lineage-marked Poor paper clears the mark first.
+.TP
+.B L
+toggle Lineage in any rating system, keeping the current rating and tier.
 .TP
 .B 1-5 0
 set the score in stars or grade mode. The same number again, or 0, clears it.
@@ -236,7 +243,7 @@ an author.
 a year, a decade, a span.
 .TP
 .B is:reading
-a status, star, a tier in tier mode
+a status, star, lineage (is:lineage), a tier in tier mode
 .RB ( is:epic ),
 or missing (no PDF).
 .TP

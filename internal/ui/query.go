@@ -49,7 +49,7 @@ func parseQuery(q string) []qword {
 
 // isNames are the words is: knows.
 var isNames = func() []string {
-	ns := []string{"star", "missing"}
+	ns := []string{"star", "missing", "lineage"}
 	for s := lib.Unread; s <= lib.Read; s++ {
 		ns = append(ns, s.String())
 	}
@@ -124,6 +124,9 @@ func isA(p *lib.Paper, s string, mode config.RatingSystem) bool {
 	names := []string{p.Status.String()}
 	if !mode.Numeric() {
 		names = append(names, p.Tier.String())
+	}
+	if p.Lineage {
+		names = append(names, "lineage")
 	}
 	if p.Star {
 		names = append(names, "star")

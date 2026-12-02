@@ -19,15 +19,15 @@ var tierColors = map[lib.Tier]term.Color{
 	lib.Rare:      term.Hex("#0070dd"),
 	lib.Epic:      term.Hex("#a335ee"),
 	lib.Legendary: term.Hex("#ff8000"),
-	lib.Heirloom:  term.Hex("#00ccff"),
 }
 
 // The warm card-table palette: tag chips, stars, marks.
 var (
-	cGold   = term.Hex("#f3b958")
-	cTeal   = term.Hex("#4bc292")
-	cInk    = term.Hex("#1d2326") // dark text on chips
-	chipBGs = []term.Color{
+	cLineage = term.Hex("#00ccff")
+	cGold    = term.Hex("#f3b958")
+	cTeal    = term.Hex("#4bc292")
+	cInk     = term.Hex("#1d2326") // dark text on chips
+	chipBGs  = []term.Color{
 		term.Hex("#fe5f55"), // red
 		term.Hex("#009dff"), // blue
 		cGold,

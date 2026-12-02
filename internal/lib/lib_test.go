@@ -167,7 +167,7 @@ func TestPaperHelpers(t *testing.T) {
 			t.Errorf("FirstAuthor(%q) = %q, want %q", in, got, want)
 		}
 	}
-	if Poor.String() != "poor" || Heirloom.String() != "heirloom" || Tier(0) != Common || Read.Next() != Unread {
+	if Poor.String() != "poor" || Tiers[len(Tiers)-1] != Legendary || Tier(0) != Common || Read.Next() != Unread {
 		t.Error("tiers or status")
 	}
 }
@@ -284,5 +284,20 @@ func TestScanGuesser(t *testing.T) {
 	}
 	if ps[1].Title != "Drag" || ps[1].Authors != "Nepf" {
 		t.Errorf("by name: %+v", ps[1])
+	}
+}
+
+func TestLegacyHeirloom(t *testing.T) {
+	p := &Paper{}
+	p.parse([]byte("# provenance\ntier = heirloom\nrating = 4"))
+	if p.Err != nil || !p.Lineage || p.Tier != Common || p.Rating != 4 {
+		t.Fatalf("%+v", p)
+	}
+	p.Tier = Rare
+	p.set("tier")
+	var reloaded Paper
+	reloaded.parse([]byte(strings.Join(p.lines, "\n")))
+	if !reloaded.Lineage || reloaded.Tier != Rare || reloaded.lines[0] != "# provenance" {
+		t.Fatalf("%+v", reloaded)
 	}
 }

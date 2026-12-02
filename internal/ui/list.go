@@ -168,6 +168,9 @@ func (a *App) paperLine(p *lib.Paper, w int, marked bool) (l term.Line) {
 	}
 	defer a.flashRow(p, &l)
 	l = term.Line{mark, a.statusMark(p), starMark(p), {Text: " "}}
+	if p.Lineage {
+		l = append(l, term.Seg{Text: "L ", St: term.Style{FG: cLineage}})
+	}
 	if w >= 40 {
 		l = append(l, term.Seg{Text: pad(p.Year, 4) + " ", St: sDim})
 		au := 12
@@ -273,7 +276,7 @@ func (v *listView) Hints(a *App) []string {
 	if a.cfg.RatingSystem.Numeric() {
 		rating = "1-5: " + string(a.cfg.RatingSystem)
 	}
-	return []string{"l: open", "r: status", "s: star", rating, "t: tags", "n: notes", "e: edit",
+	return []string{"l: open", "r: status", "s: star", "L: lineage", rating, "t: tags", "n: notes", "e: edit",
 		"/: filter", "?: full text", "z: sort", "f: fetch", "R: rename", "d: trash", "y: copy path", "p: paste"}
 }
 
@@ -402,21 +405,52 @@ func (v *listView) Key(a *App, k string) {
 				a.popUp(cGold)
 			}
 		}
+	case "L":
+		on := false
+		for _, q := range ps {
+			on = on || !q.Lineage
+		}
+		for _, q := range ps {
+			q.Lineage = on
+		}
+		if a.save(ps, "lineage") {
+			label := "lineage marked"
+			if !on {
+				label = "lineage cleared"
+			}
+			a.say("%s%s", count(ps), label)
+		}
 	case "+", "=", "-":
 		if a.cfg.RatingSystem.Numeric() {
 			return
 		}
+		var raised []*lib.Paper
 		for _, q := range ps {
-			if k == "-" {
-				q.Tier = max(q.Tier-1, lib.Poor)
-			} else {
-				q.Tier = min(q.Tier+1, lib.Heirloom)
+			switch {
+			case k == "-" && q.Tier == lib.Poor:
+				q.Lineage = true
+			case k == "-":
+				q.Tier--
+			case q.Tier == lib.Poor && q.Lineage:
+				q.Lineage = false
+			case q.Tier < lib.Legendary:
+				q.Tier++
+				raised = append(raised, q)
 			}
 		}
-		if a.save(ps, "tier") {
-			a.say("%s%s", count(ps), p.Tier)
-			if k != "-" && p.Tier > lib.Poor {
-				a.burst(ps)
+		if a.save(ps, "tier", "lineage") {
+			target := ps[0]
+			label := target.Tier.String()
+			if target.Lineage {
+				label += " · Lineage"
+			}
+			if len(ps) == 1 {
+				a.say("%s", label)
+			} else {
+				a.say("updated %d papers", len(ps))
+			}
+			if len(raised) > 0 {
+				a.burst(raised)
 			}
 		}
 	case "0", "1", "2", "3", "4", "5":

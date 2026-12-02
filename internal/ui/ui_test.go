@@ -279,3 +279,44 @@ func TestSwitchRatingSystem(t *testing.T) {
 		t.Fatalf("stored paper after switching modes: %v, %v", papers, errs)
 	}
 }
+
+func TestLineageControls(t *testing.T) {
+	a := &App{cfg: config.Default(), t: &term.Term{H: 24}, lib: &lib.Library{Root: t.TempDir()}}
+	if err := a.lib.Init(); err != nil {
+		t.Fatal(err)
+	}
+	p := &lib.Paper{Name: "paper", Tier: lib.Rare, Rating: 4}
+	v := &listView{items: []*lib.Paper{p}}
+	for _, mode := range []config.RatingSystem{config.Tier, config.Stars, config.Grade} {
+		a.cfg.RatingSystem = mode
+		for _, want := range []bool{true, false} {
+			v.Key(a, "L")
+			ps, errs := a.lib.Scan()
+			if len(errs) > 0 || len(ps) != 1 {
+				t.Fatalf("scan: %v, %v", ps, errs)
+			}
+			if q := ps[0]; q.Tier != lib.Rare || q.Rating != 4 || q.Lineage != want || matches(q, parseQuery("is:lineage"), mode, nil) != want {
+				t.Fatalf("%s: %+v", mode, q)
+			}
+		}
+	}
+	a.cfg.RatingSystem = config.Tier
+	p.Tier = lib.Common
+	for _, step := range []struct {
+		key     string
+		tier    lib.Tier
+		lineage bool
+	}{
+		{"-", lib.Poor, false}, {"-", lib.Poor, true}, {"-", lib.Poor, true}, {"+", lib.Poor, false}, {"+", lib.Common, false},
+	} {
+		v.Key(a, step.key)
+		if p.Tier != step.tier || p.Lineage != step.lineage {
+			t.Fatalf("%s: %+v", step.key, p)
+		}
+	}
+	p.Tier = lib.Legendary
+	v.Key(a, "+")
+	if p.Tier != lib.Legendary || p.Lineage {
+		t.Fatal("raised beyond Legendary")
+	}
+}

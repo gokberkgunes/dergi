@@ -33,15 +33,14 @@ const (
 	Rare
 	Epic
 	Legendary
-	Heirloom
 )
 
-var tierNames = []string{"poor", "common", "uncommon", "rare", "epic", "legendary", "heirloom"}
+var tierNames = []string{"poor", "common", "uncommon", "rare", "epic", "legendary"}
 
 func (t Tier) String() string { return tierNames[t+1] }
 
 // Tiers is every tier, lowest first.
-var Tiers = []Tier{Poor, Common, Uncommon, Rare, Epic, Legendary, Heirloom}
+var Tiers = []Tier{Poor, Common, Uncommon, Rare, Epic, Legendary}
 
 // Paper is one paper: pdf/Name.pdf, raf/Name.raf and md/Name.md.
 type Paper struct {
@@ -59,6 +58,7 @@ type Paper struct {
 	Status   Status
 	Tier     Tier
 	Rating   int // 0-5
+	Lineage  bool
 	Star     bool
 	Added    string   // 2026-11-30
 	Opened   []string // days opened, oldest first
@@ -70,7 +70,7 @@ type Paper struct {
 
 // Fields are the .raf keys, in the order a new file gets them.
 var Fields = []string{"hash", "title", "authors", "year", "venue", "doi", "arxiv",
-	"tags", "status", "tier", "rating", "star", "added", "opened", "finished", "abstract"}
+	"tags", "status", "tier", "rating", "star", "lineage", "added", "opened", "finished", "abstract"}
 
 // get is the .raf value of a key.
 func (p *Paper) get(k string) string {
@@ -99,6 +99,8 @@ func (p *Paper) get(k string) string {
 		return p.Tier.String()
 	case "rating":
 		return strconv.Itoa(p.Rating)
+	case "lineage":
+		return strconv.FormatBool(p.Lineage)
 	case "star":
 		return strconv.FormatBool(p.Star)
 	case "added":
@@ -155,11 +157,15 @@ func (p *Paper) put(k, v string) error {
 			return bad
 		}
 		p.Rating = n
-	case "star":
+	case "star", "lineage":
 		if v != "true" && v != "false" && v != "" {
 			return bad
 		}
-		p.Star = v == "true"
+		if k == "lineage" {
+			p.Lineage = v == "true"
+		} else {
+			p.Star = v == "true"
+		}
 	case "added":
 		p.Added = v
 	case "opened":
@@ -185,6 +191,7 @@ func (p *Paper) parse(data []byte) {
 	if s := strings.TrimRight(string(data), "\n"); s != "" {
 		p.lines = strings.Split(s, "\n")
 	}
+	legacyTier, explicitLineage := false, false
 	for i, l := range p.lines {
 		k, v, ok := keyValue(l)
 		if k == "" && !ok {
@@ -192,7 +199,19 @@ func (p *Paper) parse(data []byte) {
 		}
 		err := fmt.Errorf("line %d", i+1)
 		if ok {
+			heirloom := k == "tier" && v == "heirloom"
+			if heirloom {
+				v = "common"
+			}
 			err = p.put(k, v)
+			if err == nil {
+				switch k {
+				case "tier":
+					legacyTier = heirloom
+				case "lineage":
+					explicitLineage = true
+				}
+			}
 		}
 		if err != nil && p.Err == nil {
 			p.Err = fmt.Errorf("bad %s.raf line %d", p.Name, i+1)
@@ -200,6 +219,14 @@ func (p *Paper) parse(data []byte) {
 				p.Err = fmt.Errorf("%w: %s", p.Err, k)
 			}
 		}
+	}
+	// Normalize the retired tier in memory. The next save persists both keys.
+	if legacyTier {
+		if !explicitLineage {
+			p.Lineage = true
+		}
+		p.set("tier")
+		p.set("lineage")
 	}
 }
 

@@ -70,6 +70,9 @@ func (a *App) card(p *lib.Paper, w, rows int, words []string) []term.Line {
 		st.Bold = p.Tier >= lib.Rare
 		right = term.Text(p.Tier.String(), st)
 	}
+	if p.Lineage {
+		body = append(body, term.Text("Lineage", term.Style{FG: cLineage}))
+	}
 	if p.Star {
 		right = append(term.Line{{Text: "★ ", St: term.Style{FG: cGold, Bold: true}}}, right...)
 	}
